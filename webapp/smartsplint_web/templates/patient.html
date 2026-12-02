@@ -8,7 +8,6 @@
     <h1>Your recovery</h1>
     <p class="sub">Participant {{ pid }}</p>
   </div>
-  <button type="button" class="small" id="notify-btn" hidden>Turn on alert notifications</button>
 </div>
 
 <section class="card" id="hero" aria-live="polite"></section>
@@ -18,19 +17,40 @@
   <div class="grid tiles" id="tiles"></div>
 </section>
 
+<div class="split section">
+  <section class="card activity-card" aria-labelledby="activity-h">
+    <h2 id="activity-h">Walking activity</h2>
+    <p class="muted small">Minutes walked with the brace each day, last 14 days</p>
+    <div id="activity"></div>
+  </section>
+  <section class="card" aria-labelledby="milestones-h">
+    <h2 id="milestones-h">Milestones</h2>
+    <p class="muted small">Steps along your recovery so far</p>
+    <ol class="milestones section" id="milestones"></ol>
+  </section>
+</div>
+
 <section class="section">
-  <header><h2>Alerts</h2><p>Things the brace noticed while you walked</p></header>
+  <header><h2>Recent alerts</h2><p>Things the brace noticed while you walked</p></header>
   <div class="card"><ul class="events" id="alerts"></ul></div>
 </section>
 
 <section class="section">
-  <header><h2>How you're progressing</h2><p>Each point is one walking session</p></header>
+  <header><h2>How you’re progressing</h2><p>Each point is one walking session</p></header>
   <div class="grid cols-2" id="progress"></div>
 </section>
 
 <section class="section">
   <header><h2>Recent sessions</h2></header>
   <div class="card table-wrap"><table id="sessions"></table></div>
+</section>
+
+<section class="section" id="notifications">
+  <header><h2>Notifications</h2><p>What the bell at the top tells you about</p></header>
+  <div class="card">
+    <div class="pref-list" id="prefs"></div>
+    <p class="pref-note" id="pref-note"></p>
+  </div>
 </section>
 
 <section class="section" id="privacy">

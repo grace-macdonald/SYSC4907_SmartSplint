@@ -341,3 +341,88 @@ def record_toe_walking(sid: int) -> int:
         }, session_id=sid, occurred_at=at, commit=False)
         added += 1
     return added
+
+
+# --------------------------------------------------------------- notifications
+
+def get_notify_prefs(pid: str) -> dict:
+    row = get_db().execute("SELECT notify_prefs FROM participants WHERE id = ?", (pid,)).fetchone()
+    saved = json.loads(row["notify_prefs"]) if row and row["notify_prefs"] else {}
+    prefs = {k: bool(saved.get(k, v)) for k, v in domain.NOTIFY_DEFAULTS.items()}
+    return prefs | domain.NOTIFY_LOCKED
+
+
+def set_notify_prefs(pid: str, changes: dict) -> dict:
+    if any(k in changes for k in domain.NOTIFY_LOCKED):
+        raise ValidationError("Safety alerts can't be turned off: they mean the brace has stopped assisting.")
+    unknown = set(changes) - set(domain.NOTIFY_DEFAULTS)
+    if unknown:
+        raise ValidationError(f"Unknown preference(s): {', '.join(sorted(unknown))}")
+    if not all(isinstance(v, bool) for v in changes.values()):
+        raise ValidationError("Preferences must be true or false.")
+    prefs = {k: v for k, v in get_notify_prefs(pid).items() if k in domain.NOTIFY_DEFAULTS} | changes
+    db = get_db()
+    db.execute("UPDATE participants SET notify_prefs = ? WHERE id = ?", (json.dumps(prefs), pid))
+    db.commit()
+    return get_notify_prefs(pid)
+
+
+def _notification_filter(prefs: dict) -> tuple[str, list]:
+    """SQL condition selecting the events this participant is notified about."""
+    parts, args = ["category = 'safety'"], []
+    if prefs["gait_alerts"]:
+        parts.append("category = 'anomaly'")
+    if prefs["care_team_updates"]:
+        parts.append(f"(category = 'config' AND type IN ({','.join('?' * len(domain.PATIENT_CONFIG_TYPES))}))")
+        args += list(domain.PATIENT_CONFIG_TYPES)
+    return "(" + " OR ".join(parts) + ")", args
+
+
+def notification_view(row: sqlite3.Row) -> dict:
+    """An event as the participant sees it: plain-language title and message."""
+    ev = event_view(row)
+    title, message = ev["label"], ev["patient_message"] or ""
+    d = ev["detail"] or {}
+    if ev["type"] == "support_level_changed" and "to" in d:
+        title = "Your support level changed"
+        message = f"Your care team changed your brace support from {d.get('from', 0)}% to {d['to']}%."
+        if d.get("from") is not None and d["to"] < d["from"]:
+            message += " Less support means your calf is doing more of the work."
+    elif ev["type"] == "limits_changed":
+        title = "Your limits were updated"
+        message = "Your care team updated your movement or weight-bearing limits. The brace uses them from its next sync."
+    return {
+        "id": ev["id"], "category": ev["category"], "type": ev["type"], "severity": ev["severity"],
+        "title": title, "message": message, "occurred_at": ev["occurred_at"],
+        "session_id": ev["session_id"], "read": ev["participant_read_at"] is not None,
+    }
+
+
+def list_notifications(pid: str, *, after_id: int = 0, unread_only: bool = False, limit: int = 30) -> dict:
+    cond, args = _notification_filter(get_notify_prefs(pid))
+    db = get_db()
+    unread = db.execute(f"SELECT COUNT(*) FROM events WHERE participant_id = ? AND participant_read_at IS NULL AND {cond}",
+                        (pid, *args)).fetchone()[0]
+    sql = f"SELECT * FROM events WHERE participant_id = ? AND id > ? AND {cond}"
+    if unread_only:
+        sql += " AND participant_read_at IS NULL"
+    rows = db.execute(sql + " ORDER BY occurred_at DESC, id DESC LIMIT ?", (pid, after_id, *args, limit)).fetchall()
+    latest = db.execute("SELECT MAX(id) FROM events WHERE participant_id = ?", (pid,)).fetchone()[0] or 0
+    return {"unread_count": unread, "latest_id": latest, "items": [notification_view(r) for r in rows]}
+
+
+def mark_notifications_read(pid: str, ids: list[int] | None = None) -> int:
+    """Mark the given notification ids (or all, if ids is None) as read for this participant."""
+    db = get_db()
+    if ids is None:
+        n = db.execute("UPDATE events SET participant_read_at = ? WHERE participant_id = ? AND participant_read_at IS NULL",
+                       (utcnow(), pid)).rowcount
+    else:
+        if not all(isinstance(i, int) and not isinstance(i, bool) for i in ids):
+            raise ValidationError("ids must be a list of integers.")
+        if not ids:
+            return 0
+        n = db.execute(f"UPDATE events SET participant_read_at = ? WHERE participant_id = ? AND participant_read_at IS NULL "
+                       f"AND id IN ({','.join('?' * len(ids))})", (utcnow(), pid, *ids)).rowcount
+    db.commit()
+    return n

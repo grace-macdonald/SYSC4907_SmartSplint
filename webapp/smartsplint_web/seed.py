@@ -260,6 +260,10 @@ def seed_demo(now: datetime | None = None) -> str:
 
     # Enrolled but has not consented yet: nothing can be stored.
     service.create_participant(body_mass_kg=None, pid="P-005", password="demo-p005")
+
+    # Participants have already seen anything older than three days in their notifications.
+    db.execute("UPDATE events SET participant_read_at = occurred_at WHERE occurred_at < ?",
+               (_iso(now - timedelta(days=3)),))
     db.commit()
 
     return json.dumps({

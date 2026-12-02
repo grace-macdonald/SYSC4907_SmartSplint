@@ -55,6 +55,7 @@ const ICON_PATHS = {
   config: ["M2 4.5h7", "M12 4.5h2", "M2 11.5h2", "M7 11.5h7", "M10.5 3v3", "M5.5 10v3"],
   close: ["M4 4l8 8", "M12 4l-8 8"],
   bluetooth: ["M4.5 5l7 6-3.5 3V2l3.5 3-7 6"],
+  bell: ["M8 1.8a4 4 0 0 0-4 4v2.6L2.8 11h10.4L12 8.4V5.8a4 4 0 0 0-4-4z", "M6.5 13a1.5 1.5 0 0 0 3 0"],
 };
 
 export function icon(name) {
@@ -123,6 +124,7 @@ export function eventItem(ev, { patient = false, onAck } = {}) {
   }
   if (ev.detail?.plantar_load_kg) meta.push(`${ev.detail.plantar_load_kg} kg (limit ${ev.detail.limit_kg} kg)`);
   if (ev.type === "app_estop" && ev.detail) meta.push(ev.detail.ble_delivered ? "stop delivered to brace" : "not confirmed by brace");
+  if (!patient && ev.category !== "config" && ev.participant_read_at) meta.push("seen by participant");
   if (ev.detail?.changes) meta.push(Object.keys(ev.detail.changes).map((k) => k.replace(/_/g, " ")).join(", "));
 
   let right = null;
@@ -167,8 +169,7 @@ export function watchAlerts(pid, { onNew, intervalMs = 3000, patient = false } =
   async function tick() {
     try {
       if (lastId === null) {
-        const latest = await api(`/api/participants/${pid}/events?limit=1`);
-        lastId = latest[0]?.id ?? 0;
+        lastId = (await api(`/api/participants/${pid}/events/latest`)).latest_id;
       } else {
         const fresh = await api(`/api/participants/${pid}/events?after_id=${lastId}&category=anomaly,safety`);
         if (fresh.length) {

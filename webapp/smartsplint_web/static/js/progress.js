@@ -79,7 +79,10 @@ function metrics(participant) {
   ];
 }
 
-export function renderProgress(container, sessions, participant, { mode = "clinician", sinceDays = 0 } = {}) {
+/**
+ * keys: optional list of metric keys to show (support, alerts, cv, emg, torque, load, rom, cadence, assist).
+ */
+export function renderProgress(container, sessions, participant, { mode = "clinician", sinceDays = 0, keys = null } = {}) {
   container.replaceChildren();
   let walks = walkSessions(sessions);
   if (sinceDays) {
@@ -95,7 +98,7 @@ export function renderProgress(container, sessions, participant, { mode = "clini
   const xDomain = [new Date(walks[0].started_at).getTime(), new Date(walks[walks.length - 1].started_at).getTime()];
   if (xDomain[0] === xDomain[1]) { xDomain[0] -= 86400000; xDomain[1] += 86400000; }
 
-  for (const m of metrics(participant).filter((m) => m[mode])) {
+  for (const m of metrics(participant).filter((m) => m[mode] && (!keys || keys.includes(m.key)))) {
     const pts = walks.map((s) => ({ x: new Date(s.started_at).getTime(), y: m.value(s), session: s }));
     const valid = pts.filter((p) => p.y !== null && p.y !== undefined);
     if (!valid.length) continue;

@@ -334,3 +334,73 @@ export function chartCard({ title, desc, latest, latestSub, legendItems, table, 
   queueMicrotask(() => build(body));
   return card;
 }
+
+/**
+ * barChart(container, { bars: [{label, value, title}], unit?, height?, color?, title? })
+ * Simple column chart: 4px rounded tops on a zero baseline, 2px gaps, a hover/focus
+ * tooltip per bar with a hit target the full column wide.
+ */
+export function barChart(container, opts) {
+  const root = h("div", { class: "chart" });
+  clear(container, root);
+  const tooltip = h("div", { class: "tooltip hidden", role: "presentation" });
+  root.append(tooltip);
+  let width = 0;
+  const ro = new ResizeObserver(() => {
+    const w = Math.round(root.clientWidth);
+    if (w && w !== width) { width = w; draw(); }
+  });
+  ro.observe(root);
+
+  function draw() {
+    root.querySelector("svg")?.remove();
+    const W = width, H = opts.height || 160;
+    const m = { top: 10, right: 8, bottom: 22, left: 34 };
+    const iw = W - m.left - m.right, ih = H - m.top - m.bottom;
+    const max = Math.max(1, ...opts.bars.map((b) => b.value));
+    const { hi, ticks } = niceTicks(0, max, 3);
+    const sy = (v) => m.top + ih - (v / hi) * ih;
+    const slot = iw / opts.bars.length;
+    const bw = Math.max(2, Math.min(28, slot - 2));
+    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": opts.title || "" });
+    for (const t of ticks) {
+      svg.append(s("line", { class: t === 0 ? "baseline" : "gridline", x1: m.left, x2: m.left + iw, y1: sy(t), y2: sy(t) }));
+      const lab = s("text", { class: "tick", x: m.left - 6, y: sy(t) + 3.5, "text-anchor": "end" });
+      lab.textContent = t.toLocaleString();
+      svg.append(lab);
+    }
+    const every = Math.ceil(opts.bars.length / Math.max(2, Math.floor(iw / 56)));
+    opts.bars.forEach((b, i) => {
+      const cx = m.left + slot * i + slot / 2;
+      if (b.value > 0) {
+        const y = sy(b.value), x = cx - bw / 2, hgt = m.top + ih - y, r = Math.min(4, bw / 2, hgt);
+        svg.append(s("path", {
+          d: `M${x},${m.top + ih}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${m.top + ih}Z`,
+          fill: opts.color || "var(--series-1)",
+        }));
+      }
+      if ((opts.bars.length - 1 - i) % every === 0) {
+        const lab = s("text", { class: "tick", x: cx, y: H - 6, "text-anchor": "middle" });
+        lab.textContent = b.label;
+        svg.append(lab);
+      }
+      const hit = s("rect", { x: m.left + slot * i, y: 0, width: slot, height: H, fill: "transparent", tabindex: 0 });
+      const show = () => {
+        tooltip.replaceChildren(h("div", { class: "tt-title" }, b.title || b.label),
+          h("div", { class: "tt-row" }, h("b", {}, `${b.value.toLocaleString()}${opts.unit ? ` ${opts.unit}` : ""}`)));
+        tooltip.classList.remove("hidden");
+        const tw = tooltip.offsetWidth;
+        tooltip.style.left = `${Math.min(Math.max(0, cx - tw / 2), W - tw)}px`;
+        tooltip.style.top = "0px";
+      };
+      const hide = () => tooltip.classList.add("hidden");
+      hit.addEventListener("pointerenter", show);
+      hit.addEventListener("pointerleave", hide);
+      hit.addEventListener("focus", show);
+      hit.addEventListener("blur", hide);
+      svg.append(hit);
+    });
+    root.insertBefore(svg, tooltip);
+  }
+  return { destroy() { ro.disconnect(); } };
+}

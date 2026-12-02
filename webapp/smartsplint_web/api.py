@@ -125,6 +125,15 @@ def events(pid):
     ))
 
 
+@bp.get("/participants/<pid>/events/latest")
+@login_required
+def latest_event(pid):
+    """Highest event id so far: where a live-alert poller should start (ids, not times, are ordered by arrival)."""
+    _participant_or_404(pid)
+    n = get_db().execute("SELECT MAX(id) FROM events WHERE participant_id = ?", (pid,)).fetchone()[0]
+    return jsonify(latest_id=n or 0)
+
+
 @bp.post("/events/<int:eid>/acknowledge")
 @clinician_required
 def acknowledge(eid):
@@ -206,3 +215,50 @@ def sessions_csv(pid):
         w.writerow([pid, *("" if r[c] is None else r[c] for c in cols)])
     return Response(buf.getvalue(), mimetype="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="{pid}_sessions.csv"'})
+
+
+# ---------------------------------------------------------------- notifications (participant)
+
+def _own_pid() -> str:
+    """The signed-in participant's ID. Notifications are personal, so clinicians get 403."""
+    if g.user["role"] != "participant":
+        abort(403, description="Notifications are for participant accounts.")
+    return g.user["participant_id"]
+
+
+@bp.get("/me/notifications")
+@login_required
+def my_notifications():
+    pid = _own_pid()
+    return jsonify(service.list_notifications(
+        pid,
+        after_id=request.args.get("after_id", 0, type=int),
+        unread_only=request.args.get("unread") == "1",
+        limit=min(request.args.get("limit", 30, type=int), 200),
+    ))
+
+
+@bp.post("/me/notifications/read")
+@login_required
+def my_notifications_read():
+    pid = _own_pid()
+    body = _json_body()
+    if body.get("all") is True:
+        n = service.mark_notifications_read(pid)
+    elif isinstance(body.get("ids"), list):
+        n = service.mark_notifications_read(pid, body["ids"])
+    else:
+        raise service.ValidationError("Send {\"ids\": [...]} or {\"all\": true}.")
+    return jsonify(marked=n, unread_count=service.list_notifications(pid, limit=0)["unread_count"])
+
+
+@bp.get("/me/notification-preferences")
+@login_required
+def my_prefs():
+    return jsonify(service.get_notify_prefs(_own_pid()))
+
+
+@bp.put("/me/notification-preferences")
+@login_required
+def my_prefs_update():
+    return jsonify(service.set_notify_prefs(_own_pid(), _json_body()))

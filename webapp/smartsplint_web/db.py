@@ -43,6 +43,20 @@ def init_db(conn: sqlite3.Connection) -> None:
 
 
 def _migrate(conn: sqlite3.Connection) -> None:
+    """Bring databases made by earlier versions of the app up to date."""
+    _migrate_insole(conn)
+    _add_column(conn, "participants", "notify_prefs", "TEXT")
+    _add_column(conn, "events", "participant_read_at", "TEXT")
+
+
+def _add_column(conn: sqlite3.Connection, table: str, column: str, decl: str) -> None:
+    cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    if cols and column not in cols:   # empty set: table not created yet, schema.sql will make it
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
+        conn.commit()
+
+
+def _migrate_insole(conn: sqlite3.Connection) -> None:
     """Bring databases from the first web app version up to the 5-FSR insole layout.
 
     The first version guessed four insole regions (fsr_heel, fsr_medial, fsr_lateral,

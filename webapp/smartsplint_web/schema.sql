@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS participants (
     rom_plantar_limit_deg    REAL NOT NULL DEFAULT 25,  -- NFR-3 default hard stop
     rom_dorsi_limit_deg      REAL NOT NULL DEFAULT 15,  -- NFR-3 default hard stop
     consent_given_at         TEXT,                      -- NULL = no consent, no data stored
-    consent_version          TEXT
+    consent_version          TEXT,
+    notify_prefs             TEXT                       -- JSON; see domain.NOTIFY_DEFAULTS
 );
 
 CREATE TABLE IF NOT EXISTS users (
@@ -108,7 +109,8 @@ CREATE TABLE IF NOT EXISTS events (
     type             TEXT NOT NULL,
     severity         TEXT NOT NULL CHECK (severity IN ('info', 'warning', 'critical')),
     detail           TEXT,            -- JSON
-    acknowledged_at  TEXT,
-    acknowledged_by  TEXT
+    acknowledged_at  TEXT,            -- clinician review
+    acknowledged_by  TEXT,
+    participant_read_at TEXT          -- the participant has seen it in their notifications
 );
 CREATE INDEX IF NOT EXISTS idx_events_participant ON events(participant_id, occurred_at);

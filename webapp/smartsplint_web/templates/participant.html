@@ -16,58 +16,87 @@
 
 <div id="consent-warning"></div>
 
-<div class="split">
-  <section class="card" aria-labelledby="settings-h">
-    <h2 id="settings-h">Support and limits</h2>
-    <p class="muted small">Changes are logged with your username and sent to the brace the next time it syncs.</p>
-    <form id="settings" class="grid" autocomplete="off"></form>
-  </section>
-  <section class="card card-section" aria-labelledby="alerts-h">
-    <header><h2 id="alerts-h">Open alerts</h2><button type="button" class="small" id="ack-all" hidden>Acknowledge all</button></header>
-    <ul class="events" id="open-alerts"></ul>
-  </section>
+<!-- At-a-glance status: the five things a clinician checks first -->
+<div class="grid tiles status-strip" id="status"></div>
+
+<div class="tabs" role="tablist" aria-label="Participant sections" id="tabs">
+  <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" data-tab="overview">Overview</button>
+  <button type="button" role="tab" id="tab-progress" aria-controls="panel-progress" data-tab="progress">Progress</button>
+  <button type="button" role="tab" id="tab-sessions" aria-controls="panel-sessions" data-tab="sessions">Sessions</button>
+  <button type="button" role="tab" id="tab-settings" aria-controls="panel-settings" data-tab="settings">Settings</button>
+  <button type="button" role="tab" id="tab-activity" aria-controls="panel-activity" data-tab="activity">Activity log</button>
 </div>
 
-<section class="section">
-  <header>
-    <h2>Progress</h2>
+<!-- Overview: what needs attention now -->
+<section class="tab-panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
+  <div class="split">
+    <div class="card card-section">
+      <header><h2>Open alerts</h2><button type="button" class="small" id="ack-all" hidden>Acknowledge all</button></header>
+      <ul class="events" id="open-alerts"></ul>
+    </div>
+    <div class="card card-section">
+      <header><h2>Latest walk</h2><a class="small" href="#" id="latest-link" hidden>Open session</a></header>
+      <div id="latest"></div>
+    </div>
+  </div>
+  <div class="section">
+    <header><h2>Key trends</h2><button type="button" class="linklike" data-goto="progress">See all progress charts</button></header>
+    <div class="grid cols-3" id="overview-charts"></div>
+  </div>
+</section>
+
+<!-- Progress: every chart, grouped -->
+<section class="tab-panel" role="tabpanel" id="panel-progress" aria-labelledby="tab-progress" hidden>
+  <div class="filters">
     <div class="segmented" role="group" aria-label="Date range" id="range">
       <button type="button" data-days="7">7 days</button>
       <button type="button" data-days="14">14 days</button>
       <button type="button" data-days="30">30 days</button>
       <button type="button" data-days="0" aria-pressed="true">All</button>
     </div>
-  </header>
-  <div class="grid cols-3" id="progress"></div>
+  </div>
+  <div class="section first">
+    <header><h2>Recovery</h2><p>How the participant is walking</p></header>
+    <div class="grid cols-3" id="progress-recovery"></div>
+  </div>
+  <div class="section">
+    <header><h2>Brace performance</h2><p>What the brace asked for and delivered</p></header>
+    <div class="grid cols-3" id="progress-brace"></div>
+  </div>
 </section>
 
-<section class="section">
-  <header><h2>Sessions</h2><p>Select a session to see its recorded signals</p></header>
+<!-- Sessions -->
+<section class="tab-panel" role="tabpanel" id="panel-sessions" aria-labelledby="tab-sessions" hidden>
+  <div class="filters">
+    <label class="toggle"><input type="checkbox" id="tech-cols"> Show technical columns</label>
+  </div>
   <div class="card table-wrap"><table id="sessions"></table></div>
 </section>
 
-<section class="section">
-  <header>
-    <h2>Event log</h2>
-    <div class="segmented" role="group" aria-label="Event type" id="log-filter">
-      <button type="button" data-cat="" aria-pressed="true">All</button>
-      <button type="button" data-cat="safety">Safety</button>
-      <button type="button" data-cat="anomaly">Gait alerts</button>
-      <button type="button" data-cat="config">Changes</button>
-    </div>
-  </header>
-  <div class="card"><ul class="events" id="log"></ul></div>
-</section>
-
-<section class="section">
-  <header><h2>Data</h2></header>
-  <div class="card grid">
+<!-- Settings -->
+<section class="tab-panel" role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" hidden>
+  <form id="settings" class="settings-form" autocomplete="off"></form>
+  <div class="card danger-zone">
+    <h2>Data</h2>
     <p class="secondary small">Deleting data removes every session, recording and event for {{ pid }} and withdraws consent (FR-12). Removing the participant also deletes their login and paired braces.</p>
     <div class="form-actions">
       <button type="button" class="small danger" data-delete="data">Delete participant data</button>
       <button type="button" class="small danger" data-delete="participant">Remove participant</button>
     </div>
   </div>
+</section>
+
+<!-- Activity log -->
+<section class="tab-panel" role="tabpanel" id="panel-activity" aria-labelledby="tab-activity" hidden>
+  <div class="filters">
+    <div class="segmented" role="group" aria-label="Event type" id="log-filter">
+      <button type="button" data-cat="" aria-pressed="true">All</button>
+      <button type="button" data-cat="safety">Safety</button>
+      <button type="button" data-cat="anomaly">Gait alerts</button>
+      <button type="button" data-cat="config">Changes</button>
+    </div>
+  </div>
+  <div class="card"><ul class="events" id="log"></ul></div>
 </section>
 {% endblock %}
 {% block scripts %}<script type="module" src="{{ url_for('static', filename='js/participant.js') }}"></script>{% endblock %}

@@ -88,6 +88,19 @@ EVENT_TYPES: dict[str, dict[str, tuple[str, str, str]]] = {
 }
 
 
+# ---------------------------------------------------------------- patient notifications
+# What a participant is notified about. Safety alerts are always on: the brace has
+# stopped assisting and they need to know, so that one can't be switched off.
+NOTIFY_DEFAULTS = {
+    "gait_alerts": True,          # anomaly events (toe walking, toe dragging, ...)
+    "care_team_updates": True,    # support level / limits changed by a clinician
+    "browser": False,             # system notifications when the page is in the background
+}
+NOTIFY_LOCKED = {"safety_alerts": True}
+# Config events a participant is told about (consent and body mass are not news to them).
+PATIENT_CONFIG_TYPES = ("support_level_changed", "limits_changed")
+
+
 def event_label(category: str, type_: str) -> str:
     return EVENT_TYPES.get(category, {}).get(type_, (type_.replace("_", " ").capitalize(),))[0]
 

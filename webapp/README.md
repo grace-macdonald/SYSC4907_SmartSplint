@@ -2,8 +2,23 @@
 
 This web app lets participants and clinicians follow recovery with the Smart Splint brace. It implements the "Web app" block in the proposal's system diagrams (Figures 1.1 and 1.2).
 
-- **Participants** sign in with their participant ID. They see their support level, weekly totals, alerts written in plain language, progress charts and their own sessions. They can also download or delete their data. A gait alert reaches an open page within a few seconds (P9: 5 s target), as a toast and optionally as a system notification.
-- **Clinicians and researchers** see all participants, sorted so that open safety events come first. For each participant they can set body mass, support level, the maximum level and post-op limits, and review progress. They can acknowledge alerts, read the event log, and open any session to see every synchronised signal with the detected gait phase.
+- **Participants** sign in with their participant ID. Their dashboard shows:
+  - their support level and this week's totals
+  - a 14-day walking-activity chart
+  - milestones: support reductions and walk counts
+  - recent alerts written in plain language, with tips
+  - progress charts and their own sessions
+  - notification settings, and buttons to download or delete their data
+
+  A bell in the top bar holds their notifications (see "Patient notifications" below).
+- **Clinicians and researchers** see all participants, sorted so that open safety events come first. Each participant's page has a status strip and five tabs, so the default view shows only what needs attention:
+  - **Overview:** open alerts, the latest walk and three key trends
+  - **Progress:** every chart, grouped into recovery and brace performance
+  - **Sessions:** a simple table, with technical columns on request
+  - **Settings:** assistance, post-op limits and data deletion
+  - **Activity log:** every event, filterable
+
+  Each session opens a viewer with every synchronised signal and the detected gait phase.
 - **The brace**, or the phone relaying for it, uploads sessions, raw samples and events to a token-authenticated ingest API, and reads its settings back from it.
 
 Built with Flask and SQLite. The front end is plain HTML and ES modules with hand-written SVG charts, so it has no JavaScript build step or npm dependencies.
@@ -96,6 +111,28 @@ The event types are listed in `domain.EVENT_TYPES`:
 - **Safety:** `hardware_estop`, `app_estop`, `watchdog_timeout`, `sensor_dropout`, `stale_prediction`, `low_battery`, `comm_loss`, `over_temperature`, `plantar_overload`, `torque_limit`.
 
 Severity comes from that catalogue.
+
+## Patient notifications
+
+Participants get notifications about:
+- **Safety alerts.** These are always on and can't be turned off, because they mean the brace has stopped assisting.
+- **Walking alerts**, such as toe walking or toe dragging.
+- **Updates from the care team**, when a clinician changes their support level or limits. For example: "Your care team changed your brace support from 30% to 25%."
+
+Participants switch the last two off, and can optionally turn on system notifications, in the Notifications section of their dashboard. Clinician-only changes, such as body mass or consent records, aren't shown to participants.
+
+How it works:
+- The bell in the top bar polls `GET /api/me/notifications` every 3 s, so alerts appear within the 5 s target in P9. New items show as a toast, and as a system notification if the page is in the background and the participant turned that on.
+- Opening the panel marks its items as read. Read state is stored on the server (`events.participant_read_at`), so it follows the participant across devices.
+- Clinicians see "seen by participant" on alerts the participant has read. That's separate from the clinician's own acknowledgement.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/me/notifications?after_id=&unread=1&limit=` | `{unread_count, latest_id, items}`, filtered by the participant's preferences |
+| `POST /api/me/notifications/read` | `{"ids": [...]}` or `{"all": true}` |
+| `GET` / `PUT /api/me/notification-preferences` | `gait_alerts`, `care_team_updates`, `browser`. `safety_alerts` is always true. |
+
+**Not built yet: notifications when no page is open.** That needs Web Push: a service worker, VAPID keys, and a push library on the server such as `pywebpush`. Email or SMS would need a sending service. The preferences and read state above are built to carry over to either.
 
 ## Insole and toe-walking check
 

@@ -27,6 +27,15 @@
   </nav>
   <span class="spacer"></span>
   {% block estop %}{% endblock %}
+  {% if current_user and current_user['role'] == 'participant' %}
+    <div class="notif">
+      <button type="button" class="notif-bell" id="notif-bell" aria-haspopup="true" aria-expanded="false" aria-controls="notif-panel" aria-label="Notifications">
+        <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8a4 4 0 0 0-4 4v2.6L2.8 11h10.4L12 8.4V5.8a4 4 0 0 0-4-4z"/><path d="M6.5 13a1.5 1.5 0 0 0 3 0"/></svg>
+        <span class="notif-count" id="notif-count" hidden></span>
+      </button>
+      <div class="notif-panel" id="notif-panel" role="dialog" aria-label="Notifications" hidden></div>
+    </div>
+  {% endif %}
   {% if current_user %}
     <span class="who">{{ current_user['username'] }}</span>
     <form method="post" action="{{ url_for('pages.logout') }}"><button class="small" type="submit">Sign out</button></form>
@@ -40,6 +49,7 @@
 </main>
 <div class="toasts" id="toasts" aria-live="assertive"></div>
 {% endblock %}
+{% if current_user and current_user['role'] == 'participant' %}<script type="module" src="{{ url_for('static', filename='js/notifications.js') }}"></script>{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

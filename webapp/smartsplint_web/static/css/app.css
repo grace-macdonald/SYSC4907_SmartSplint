@@ -351,3 +351,105 @@ dialog p { color: var(--ink-2); margin-bottom: 10px; }
   .topbar, .estop, .toasts, .chart-tools, button { display: none !important; }
   body { background: #fff; }
 }
+
+/* ---------------------------------------------------------------- tabs (clinician participant page) */
+
+.status-strip { margin-bottom: 20px; }
+.tile.attention { border-color: color-mix(in srgb, var(--critical) 45%, transparent); background: var(--critical-wash); }
+.tile .delta .badge { margin-top: 2px; }
+
+.tabs {
+  display: flex; gap: 2px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.tabs [role="tab"] {
+  border: 0; border-radius: 8px 8px 0 0; background: none;
+  padding: 10px 14px; color: var(--ink-2); font-weight: 550;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tabs [role="tab"]:hover { background: var(--surface-2); color: var(--ink); }
+.tabs [role="tab"][aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tabs .count {
+  font-size: 0.75rem; font-weight: 650; min-width: 20px; padding: 1px 6px; border-radius: 999px;
+  background: var(--surface-2); color: var(--ink-2);
+}
+.tabs [aria-selected="true"] .count { background: var(--accent-wash); color: var(--accent-ink); }
+
+.tab-panel .section.first { margin-top: 0; }
+.section > header .linklike { font-size: 0.85rem; }
+
+.kv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin: 12px 0 0; }
+.kv { display: grid; gap: 2px; }
+.kv dt { color: var(--muted); font-size: 0.8rem; }
+.kv dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.latest-when { font-weight: 600; }
+.badges { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+
+.toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--ink-2); cursor: pointer; }
+
+.settings-form { display: grid; gap: 14px; margin-bottom: 14px; }
+.settings-group { display: grid; gap: 12px; }
+.settings-group h2 { margin-bottom: -6px; }
+.danger-zone { display: grid; gap: 8px; border-color: color-mix(in srgb, var(--critical) 30%, transparent); }
+
+/* ---------------------------------------------------------------- notifications (participant) */
+
+.notif { position: relative; }
+.notif-bell { position: relative; padding: 7px 9px; border-radius: 8px; }
+.notif-bell svg { width: 18px; height: 18px; }
+.notif-count {
+  position: absolute; top: -5px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; background: var(--critical); color: #fff;
+  font-size: 0.7rem; font-weight: 700; line-height: 18px; text-align: center;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.notif-panel {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 30;
+  width: min(380px, calc(100vw - 24px));
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16);
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: min(520px, 75vh);
+}
+.notif-panel > header { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--grid); }
+.notif-panel > header h2 { font-size: 1rem; }
+.notif-panel > footer { padding: 10px 14px; border-top: 1px solid var(--grid); font-size: 0.85rem; }
+.notif-list { overflow-y: auto; padding: 0 14px; }
+.notif-item { grid-template-columns: auto 1fr auto !important; }
+.notif-item .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-top: 6px; }
+.events .config .ev-icon { color: var(--accent); background: var(--accent-wash); }
+.notif-panel .empty { padding: 24px 14px; }
+.notif-panel[hidden] { display: none; }
+
+@media (max-width: 640px) {
+  .notif-panel { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; }
+}
+
+/* ---------------------------------------------------------------- patient dashboard */
+
+.pref-list { display: grid; gap: 4px; }
+.pref {
+  display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start;
+  padding: 12px 0; border-bottom: 1px solid var(--grid); cursor: pointer;
+}
+.pref:last-child { border-bottom: 0; }
+.pref input { margin-top: 2px; }
+.pref b { display: block; color: var(--ink); font-weight: 600; }
+.pref span { color: var(--ink-2); font-size: 0.88rem; }
+.pref.locked { cursor: default; }
+.pref-note { font-size: 0.85rem; color: var(--muted); }
+
+.milestones { list-style: none; margin: 0; padding: 0; position: relative; }
+.milestones li { position: relative; padding: 0 0 18px 26px; }
+.milestones li:last-child { padding-bottom: 0; }
+.milestones li::before {
+  content: ""; position: absolute; left: 4px; top: 6px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--surface); border: 2px solid var(--accent);
+}
+.milestones li::after { content: ""; position: absolute; left: 9px; top: 20px; bottom: 0; width: 2px; background: var(--grid); }
+.milestones li:last-child::after { display: none; }
+.milestones li.done::before { background: var(--accent); }
+.milestones li.next::before { border-style: dashed; border-color: var(--muted); }
+.milestones .m-title { font-weight: 600; color: var(--ink); }
+.milestones .m-meta { font-size: 0.82rem; color: var(--muted); }
+.activity-card .chart { margin-top: 4px; }
